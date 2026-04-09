@@ -17,6 +17,7 @@ export async function POST(req: Request) {
 
     const google = createGoogleGenerativeAI({
       apiKey: apiKey,
+      baseURL: 'https://generativelanguage.googleapis.com/v1beta',
     });
 
     const modelName = process.env.GEMINI_MODEL || "gemini-1.5-flash";
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
         응답은 반드시 아래와 같은 JSON 형식으로만 작성해주세요. 추가 설명은 필요 없습니다.
         {
           "sentimentIndex": 0,
+          "diaryTitle": "일기의 핵심 내용을 담은 짧고 감각적인 제목 (10자 이내)",
           "analysisResult": "감성 분석 결과 텍스트 (다정하고 공감하는 어조로 2-3문장 작성)"
         }
       `,

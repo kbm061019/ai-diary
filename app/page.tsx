@@ -16,7 +16,7 @@ const EMOTIONS = [
 export default function Home() {
   const [diaryContent, setDiaryContent] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [analysisResult, setAnalysisResult] = useState<{ sentimentIndex: number; analysisResult: string } | null>(null);
+  const [analysisResult, setAnalysisResult] = useState<{ sentimentIndex: number; analysisResult: string; diaryTitle: string } | null>(null);
   const [currentDate, setCurrentDate] = useState({ date: '', day: '', time: '' });
 
   useEffect(() => {
@@ -61,6 +61,18 @@ export default function Home() {
     }
   };
 
+  const handleRestart = () => {
+    if (confirm('일기를 새로 작성하시겠습니까? 작성 중인 내용은 사라집니다.')) {
+      setDiaryContent('');
+      setAnalysisResult(null);
+    }
+  };
+
+  const handleSave = () => {
+    alert('일기가 성공적으로 저장되었습니다!');
+    // 실제 저장 로직(DB나 LocalStorage)은 여기에 추가할 수 있습니다.
+  };
+
   return (
     <div className="min-h-screen bg-[#f1f5f9] flex flex-col items-center py-12 px-4 sm:px-6">
       <div className="max-w-2xl w-full flex flex-col gap-6">
@@ -89,13 +101,29 @@ export default function Home() {
         {/* 일기 작성 영역 */}
         <div className="bg-white rounded-[40px] shadow-[0_20px_60px_rgba(0,0,0,0.04)] p-10 relative min-h-[420px] flex flex-col border border-[#f1f5f9]">
           <textarea
-            className="flex-1 w-full bg-transparent border-none focus:ring-0 text-xl font-medium text-[#475569] placeholder-[#94a3b8] resize-none overflow-y-auto custom-scrollbar leading-relaxed"
+            className="flex-1 w-full bg-transparent border-none focus:ring-0 focus:outline-none text-xl font-medium text-[#475569] placeholder-[#94a3b8] resize-none overflow-y-auto custom-scrollbar leading-relaxed"
             placeholder="오늘 하루는 어떠셨나요? 당신의 마음을 들려주세요."
             value={diaryContent}
             onChange={(e) => setDiaryContent(e.target.value)}
           />
           
-          <div className="flex justify-end mt-4">
+          <div className="flex justify-between items-center mt-4">
+            <div className="flex gap-2">
+              <button
+                onClick={handleRestart}
+                className="px-6 py-3 rounded-2xl font-bold text-[#64748b] bg-[#f1f5f9] hover:bg-[#e2e8f0] transition-all"
+              >
+                재시작
+              </button>
+              <button
+                onClick={handleSave}
+                disabled={!analysisResult}
+                className="px-6 py-3 rounded-2xl font-bold text-white bg-[#1e293b] hover:bg-[#0f172a] transition-all disabled:opacity-30"
+              >
+                저장
+              </button>
+            </div>
+            
             <button
               onClick={handleAnalyze}
               disabled={isAnalyzing || !diaryContent.trim()}
@@ -112,6 +140,22 @@ export default function Home() {
             </button>
           </div>
         </div>
+
+        {/* AI 생성 제목 영역 */}
+        <AnimatePresence>
+          {analysisResult?.diaryTitle && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="flex justify-center -mb-2"
+            >
+              <div className="bg-white px-6 py-2 rounded-full border border-[#e2e8f0] shadow-sm">
+                <span className="text-sm font-black text-[#6366f1] mr-2">TITLE</span>
+                <span className="text-lg font-bold text-[#1e293b]">{analysisResult.diaryTitle}</span>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* 감성 이모지 영역 */}
         <div className="bg-white/60 backdrop-blur-xl rounded-[40px] p-8 border border-white shadow-[0_10px_30px_rgba(0,0,0,0.02)]">
