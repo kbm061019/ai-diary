@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, BookOpen, Loader2 } from 'lucide-react';
+import { Sparkles, BookOpen, Loader2, X, Calendar } from 'lucide-react';
 
 // 감성 데이터 정의
 const EMOTIONS = [
@@ -19,6 +19,9 @@ export default function Home() {
   const [analysisResult, setAnalysisResult] = useState<{ sentimentIndex: number; analysisResult: string; diaryTitle: string } | null>(null);
   const [currentDate, setCurrentDate] = useState({ date: '', day: '', time: '' });
   const [isSaving, setIsSaving] = useState(false);
+  const [isListOpen, setIsListOpen] = useState(false);
+  const [diaryList, setDiaryList] = useState<{ datetime: string; diary: string }[]>([]);
+  const [isLoadingList, setIsLoadingList] = useState(false);
 
   useEffect(() => {
     const updateDateTime = () => {
@@ -110,6 +113,25 @@ export default function Home() {
     }
   };
 
+  const fetchDiaryList = async () => {
+    setIsLoadingList(true);
+    setIsListOpen(true);
+    try {
+      const response = await fetch('/api/list');
+      const data = await response.json();
+      if (data.status === 'success') {
+        setDiaryList(data.data.reverse()); // 최신순으로 정렬
+      } else {
+        throw new Error(data.message || '목록 가져오기 실패');
+      }
+    } catch (error) {
+      console.error(error);
+      alert('일기 목록을 불러오는 중 오류가 발생했습니다.');
+    } finally {
+      setIsLoadingList(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#f1f5f9] flex flex-col items-center py-12 px-4 sm:px-6">
       <div className="max-w-2xl w-full flex flex-col gap-6">
@@ -127,7 +149,10 @@ export default function Home() {
             </div>
           </div>
           <div className="flex flex-col items-end gap-4">
-            <button className="flex items-center gap-2 px-5 py-2 bg-white border border-[#e2e8f0] rounded-2xl text-[#475569] font-bold text-sm shadow-sm hover:bg-[#f8fafc] transition-all">
+            <button 
+              onClick={fetchDiaryList}
+              className="flex items-center gap-2 px-5 py-2 bg-white border border-[#e2e8f0] rounded-2xl text-[#475569] font-bold text-sm shadow-sm hover:bg-[#f8fafc] transition-all"
+            >
               <BookOpen className="w-4 h-4 text-[#6366f1]" />
               일기 목록
             </button>
@@ -251,6 +276,74 @@ export default function Home() {
           )}
         </AnimatePresence>
       </div>
+
+      {/* 일기 목록 모달 */}
+      <AnimatePresence>
+        {isListOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1e293b]/20 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              className="bg-white rounded-[40px] shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col overflow-hidden"
+            >
+              <div className="p-8 border-b border-[#f1f5f9] flex justify-between items-center">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-[#f5f3ff] rounded-xl">
+                    <BookOpen className="w-6 h-6 text-[#6366f1]" />
+                  </div>
+                  <h3 className="text-2xl font-black text-[#1e293b]">나의 일기 기록</h3>
+                </div>
+                <button
+                  onClick={() => setIsListOpen(false)}
+                  className="p-2 hover:bg-[#f1f5f9] rounded-full transition-all"
+                >
+                  <X className="w-6 h-6 text-[#64748b]" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-8 custom-scrollbar bg-[#f8fafc]/50">
+                {isLoadingList ? (
+                  <div className="flex flex-col items-center justify-center py-20 gap-4">
+                    <Loader2 className="w-10 h-10 text-[#6366f1] animate-spin" />
+                    <p className="font-bold text-[#64748b]">일기 목록을 불러오는 중입니다...</p>
+                  </div>
+                ) : diaryList.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-20 gap-4">
+                    <div className="p-6 bg-white rounded-full shadow-sm text-4xl">📭</div>
+                    <p className="font-bold text-[#64748b]">작성된 일기가 없습니다.</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-6">
+                    {diaryList.map((item, index) => (
+                      <motion.div
+                        key={index}
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.05 }}
+                        className="bg-white p-6 rounded-3xl border border-[#e2e8f0] shadow-sm hover:shadow-md transition-all group"
+                      >
+                        <div className="flex items-center gap-2 mb-3 text-[#6366f1]">
+                          <Calendar className="w-4 h-4" />
+                          <span className="text-sm font-black">{item.datetime}</span>
+                        </div>
+                        <p className="text-[#475569] leading-relaxed font-medium whitespace-pre-wrap">
+                          {item.diary}
+                        </p>
+                      </motion.div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <style jsx global>{`
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
