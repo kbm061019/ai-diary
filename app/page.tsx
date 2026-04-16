@@ -22,9 +22,11 @@ export default function Home() {
   const [isListOpen, setIsListOpen] = useState(false);
   const [diaryList, setDiaryList] = useState<{ datetime: string; diary: string }[]>([]);
   const [isLoadingList, setIsLoadingList] = useState(false);
+  const [isHistoryView, setIsHistoryView] = useState(false);
 
   useEffect(() => {
-    const updateDateTime = () => {
+      if (isHistoryView) return;
+      
       const now = new Date();
       const options: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric' };
       const dayOptions: Intl.DateTimeFormatOptions = { weekday: 'long' };
@@ -40,7 +42,7 @@ export default function Home() {
     updateDateTime();
     const timer = setInterval(updateDateTime, 60000);
     return () => clearInterval(timer);
-  }, []);
+  }, [isHistoryView]);
 
   const handleAnalyze = async () => {
     if (!diaryContent.trim() || isAnalyzing) return;
@@ -69,6 +71,7 @@ export default function Home() {
     if (confirm('일기를 새로 작성하시겠습니까? 작성 중인 내용은 사라집니다.')) {
       setDiaryContent('');
       setAnalysisResult(null);
+      setIsHistoryView(false); // 실시간 날짜 업데이트 재개
     }
   };
 
@@ -130,6 +133,29 @@ export default function Home() {
     } finally {
       setIsLoadingList(false);
     }
+  };
+
+  const handleSelectDiary = (item: { datetime: string; diary: string }) => {
+    // 날짜 문자열 파싱 (형식: 2026. 04. 16. 13:28:20)
+    // 단순화를 위해 Date 객체로 변환 후 UI에 맞게 다시 포맷팅
+    const parsedDate = new Date(item.datetime.replace(/\./g, '/')); // .을 /로 바꾸면 Date 생성이 더 안정적임
+    
+    if (!isNaN(parsedDate.getTime())) {
+      const options: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric' };
+      const dayOptions: Intl.DateTimeFormatOptions = { weekday: 'long' };
+      const timeOptions: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: true };
+
+      setCurrentDate({
+        date: parsedDate.toLocaleDateString('ko-KR', options),
+        day: parsedDate.toLocaleDateString('ko-KR', dayOptions),
+        time: parsedDate.toLocaleTimeString('ko-KR', timeOptions),
+      });
+    }
+
+    setDiaryContent(item.diary);
+    setAnalysisResult(null);
+    setIsHistoryView(true); // 날짜 업데이트 중지
+    setIsListOpen(false);
   };
 
   return (
@@ -326,13 +352,14 @@ export default function Home() {
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: index * 0.05 }}
-                        className="bg-white p-6 rounded-3xl border border-[#e2e8f0] shadow-sm hover:shadow-md transition-all group"
+                        onClick={() => handleSelectDiary(item)}
+                        className="bg-white p-6 rounded-3xl border border-[#e2e8f0] shadow-sm hover:shadow-md transition-all group cursor-pointer hover:border-[#6366f1]"
                       >
                         <div className="flex items-center gap-2 mb-3 text-[#6366f1]">
                           <Calendar className="w-4 h-4" />
                           <span className="text-sm font-black">{item.datetime}</span>
                         </div>
-                        <p className="text-[#475569] leading-relaxed font-medium whitespace-pre-wrap">
+                        <p className="text-[#475569] leading-relaxed font-medium whitespace-pre-wrap line-clamp-3">
                           {item.diary}
                         </p>
                       </motion.div>
