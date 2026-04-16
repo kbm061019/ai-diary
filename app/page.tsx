@@ -18,6 +18,7 @@ export default function Home() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<{ sentimentIndex: number; analysisResult: string; diaryTitle: string } | null>(null);
   const [currentDate, setCurrentDate] = useState({ date: '', day: '', time: '' });
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     const updateDateTime = () => {
@@ -68,9 +69,45 @@ export default function Home() {
     }
   };
 
-  const handleSave = () => {
-    alert('일기가 성공적으로 저장되었습니다!');
-    // 실제 저장 로직(DB나 LocalStorage)은 여기에 추가할 수 있습니다.
+  const handleSave = async () => {
+    if (!analysisResult || isSaving) return;
+
+    setIsSaving(true);
+    try {
+      const now = new Date();
+      const formattedDate = now.toLocaleString('ko-KR', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+
+      const response = await fetch('/api/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          datetime: formattedDate,
+          diary: diaryContent,
+        }),
+      });
+
+      const data = await response.json();
+      if (data.status === 'success') {
+        alert('일기가 Google 시트에 저장되었습니다!');
+        setDiaryContent('');
+        setAnalysisResult(null);
+      } else {
+        throw new Error(data.message || '저장 실패');
+      }
+    } catch (error) {
+      console.error(error);
+      alert('저장 중 오류가 발생했습니다.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -117,10 +154,11 @@ export default function Home() {
               </button>
               <button
                 onClick={handleSave}
-                disabled={!analysisResult}
-                className="px-6 py-3 rounded-2xl font-bold text-white bg-[#1e293b] hover:bg-[#0f172a] transition-all disabled:opacity-30"
+                disabled={!analysisResult || isSaving}
+                className="flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-white bg-[#1e293b] hover:bg-[#0f172a] transition-all disabled:opacity-30"
               >
-                저장
+                {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+                {isSaving ? '저장 중...' : '저장'}
               </button>
             </div>
             
