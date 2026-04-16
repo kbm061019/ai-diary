@@ -25,6 +25,7 @@ export default function Home() {
   const [isHistoryView, setIsHistoryView] = useState(false);
 
   useEffect(() => {
+    const updateDateTime = () => {
       if (isHistoryView) return;
       
       const now = new Date();
